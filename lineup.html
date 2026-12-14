@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enemies · Langstrasse Bordello</title>
+<link rel="icon" href="icon.svg">
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; color:#fff4dc;
+    font:bold clamp(13px,1.25vw,19px) monospace; background:radial-gradient(ellipse at center,#241537,#090813 75%) }
+  main { width:min(96vw,200svh,1760px); margin:20px auto }
+  header,nav,figcaption,span { display:flex; align-items:center }
+  header { justify-content:space-between; gap:12px; margin-bottom:18px }
+  small { color:#ff96b8; letter-spacing:.12em; font-size:.8em }
+  h1 { margin:4px 0 0; font:italic 1000 clamp(28px,3.6vw,60px)/1 Arial,sans-serif;
+    letter-spacing:-.045em; text-shadow:0 3px #ca3762,0 6px #631e47 }
+  nav { gap:4px }
+  button,a { font:inherit; cursor:pointer; padding:.75em 1.1em; color:#ded5eb; background:#211b32;
+    border:1px solid #4f435f; box-shadow:inset 0 -4px #0003; touch-action:manipulation }
+  button[aria-pressed=true] { color:#69ffdd; border-color:currentColor; background:#123235; box-shadow:inset 0 -4px }
+  a { text-decoration:none; color:#221528; background:#ffcd63; border-color:#ffedaa }
+  button:hover,a:hover { filter:brightness(1.25) }
+  button:focus-visible,a:focus-visible { outline:2px solid white; outline-offset:1px }
+  section { position:relative; outline:1px solid #463354 }
+  canvas { position:relative; width:100%; display:block; image-rendering:pixelated }
+  #streets { position:absolute; inset:0; display:grid; grid-auto-rows:1fr }
+  figure { margin:0; display:grid; align-items:end; background:
+    linear-gradient(#0a081ad9,#1a153297 60%,#101228b5),url(assets/langstrasse-night.png) center 92%/cover }
+  figure.stage { background:linear-gradient(#0c081ebd,#14082d99 55%,#1b0d29cd),url(assets/clubs.png) left 32%/200% auto }
+  figcaption { height:21%; align-items:stretch; background:#0d0b1bd9; text-transform:uppercase }
+  span { justify-content:center; border-top:2px solid; letter-spacing:.03em; text-shadow:1px 2px #05030a }
+  .melee { width:min(96vw,144svh,1360px) }
+  .melee figure.stage { background:linear-gradient(#0d0821c9,#210d20a8),url(assets/locales.png) left 31%/200% auto }
+  .melee button { padding-inline:.8em }
+  @media (max-width:760px) {
+    main { width:min(96vw,595px); margin:14px auto }
+    header { flex-wrap:wrap; margin-bottom:10px }
+    nav { order:3; width:100% }
+    button { flex:1 }
+    figcaption { font-size:clamp(10px,2.45vw,14px) }
+  }
+</style>
+<main>
+  <header>
+    <div><small>LANGSTRASSE BORDELLO</small><h1>ENEMIES</h1></div>
+    <nav aria-label="Pose">
+      <button aria-pressed="true">READY</button>
+      <button aria-pressed="false">WALK</button>
+      <button aria-pressed="false">ACTION</button>
+    </nav>
+    <a href="./?select=1&amp;v=23">PLAY ▶</a>
+  </header>
+  <section>
+    <div id="streets"></div>
+    <canvas aria-label="All 20 enemies shown at the same scale" role="img"></canvas>
+  </section>
+</main>
+<script src="cast.js?v=38-1"></script>
+<script>
+  const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+  const closeUp=new URLSearchParams(location.search).get('melee')==='1';
+  const State={runTime:0}, Music={}, GROUND_BASE=49, slot=closeUp?56:40, row=64;
+  const groups=[
+    ['bouncer',3,'Bouncers','#ffcf6f'], ['thug',4,'Thugs','#70f6dc'],
+    ['pickpocket',3,'Pickpockets','#ff96c3'], ['pusher',1,'Pusher','#ffa4cb'],
+    ['police',1,'Police','#95dfff'], ['rapper',3,'Gotthard · MCs','#ffd17d'],
+    ['rocker',5,'Roxy · Band','#cdabff']
+  ];
+  const combat=[
+    ['lucky',1,'Lucky','#ffcc55'],['uli',1,'Uli','#54f2db'],
+    ['marco',1,'Grande Drago','#d1a2ff'],['bibi',1,'Bibini','#ff90bc'],
+    ['jab',1,'Double jab','#5bf6ef'],['sweep',1,'Leg sweep','#ff9a4e'],
+    ['flykick',1,'Jump kick','#dc89ff']
+  ];
+  const roster=closeUp?combat:groups;
+  const lineup=roster.flatMap(([kind,n])=>Array.from({length:n},(_,variant)=>({kind,variant})));
+  const mobile=matchMedia('(max-width:760px)');
+  let cols,mode=0,animation;
+  if (closeUp) {
+    document.title='Melee · Langstrasse Bordello';
+    document.querySelector('main').className='melee';
+    document.querySelector('h1').textContent='MELEE';
+    canvas.setAttribute('aria-label','The crew and the three Gotthard MCs');
+    const link=document.querySelector('header a');
+    link.textContent='GOTTHARD ▶';
+    link.href='./?tour=1&stop=gotthard&v=23';
+    const nav=document.querySelector('nav');
+    nav.append(document.createElement('button'));
+    [...nav.children].forEach((b,i)=>{
+      b.textContent=['READY','PUNCH','KICK','COMBO'][i];
+      b.setAttribute('aria-pressed',i===3);
+    });
+    mode=3;
+  }
+  function layout() {
+    cols=closeUp ? 4 : mobile.matches?5:10;
+    const streets=document.getElementById('streets');
+    streets.replaceChildren();
+    for (let i=0;i<lineup.length;i+=cols) {
+      const street=document.createElement('figure'), labels=document.createElement('figcaption');
+      if (i>=(closeUp?4:10)) street.className='stage';
+      for (const [kind,,name,color] of roster) {
+        const count=lineup.slice(i,i+cols).filter(en=>en.kind===kind).length;
+        if (!count) continue;
+        const label=document.createElement('span');
+        label.style.flex=count;
+        label.style.color=color;
+        label.textContent=name;
+        labels.append(label);
+      }
+      street.append(labels);
+      streets.append(street);
+    }
+    canvas.width=cols*slot*6;
+    canvas.height=Math.ceil(lineup.length/cols)*row*6;
+    ctx.scale(6,6);
+    ctx.imageSmoothingEnabled=false;
+    paint();
+  }
+  function paint() {
+    cancelAnimationFrame(animation);
+    State.runTime=performance.now()/1000;
+    ctx.clearRect(0,0,cols*slot,canvas.height/6);
+    let ready=true;
+    lineup.forEach(({kind,variant},i)=>{
+      if (closeUp && i<4) {
+        const beat=State.runTime%1.8;
+        const index=mode===3 ? (beat<.42 ? 0 : beat<.66 ? 1 : beat<.87 ? 0 : beat<1.22 ? 2 : 0) : mode;
+        const x=(i+.5)*slot;
+        ctx.fillStyle='#080414ac';
+        ctx.beginPath(); ctx.ellipse(x,GROUND_BASE,12,2,0,0,Math.PI*2); ctx.fill();
+        if (!Cast.drawFighter(kind,index,x,GROUND_BASE,1)) ready=false;
+        return;
+      }
+      if (closeUp) { kind='rapper'; variant=i-4; }
+      const en={kind,variant,alive:true,w:18,h:32,x:-9,y:GROUND_BASE-32,facing:1};
+      if (kind==='rapper' && (closeUp || mode===2)) {
+        const t=State.runTime%1.8;
+        if (closeUp && mode!==3) {
+          if (mode===1) en.windup=.2;
+          if (mode===2) en.punch=.2;
+        } else {
+          if (t<.4) en.windup=.4-t;
+          else if (t<1.22) {
+            if (variant===2) en.y-=10*Math.sin(Math.PI*(t-.4)/.82);
+            if (variant!==0 || t<.66 || t>.87) en.punch=.2;
+          }
+        }
+      } else if (mode===1) Object.assign(en,{vx:1,walkPhase:State.runTime*10});
+      else if (mode===2) {
+        if (kind==='police') en.ticketT=.2;
+        else if (kind==='pickpocket') en.action='dash';
+        else if (kind==='bouncer') en.slam=.15;
+        else if (kind==='pusher') en.knifeSlash=.1;
+        else if (kind==='rocker') en.playing=true;
+        else en.punch=.2;
+      }
+      ctx.save();
+      const count=Math.min(cols,lineup.length-Math.floor(i/cols)*cols);
+      ctx.translate((i%cols+.5)*slot*cols/count,Math.floor(i/cols)*row);
+      if (!Cast.draw(en)) ready=false;
+      ctx.restore();
+    });
+    if (!ready || (closeUp ? mode===3 : mode)) animation=requestAnimationFrame(paint);
+  }
+  const buttons=document.querySelectorAll('button');
+  buttons.forEach((button,i)=>button.onclick=()=>{
+    mode=i;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',b===button));
+    paint();
+  });
+  mobile.addEventListener('change',layout);
+  window.addEventListener('load',paint);
+  layout();
+</script>
+</html>
