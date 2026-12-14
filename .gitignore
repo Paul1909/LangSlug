@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.env.*
+.idea/
+.vscode/
+# Unedited studio takes stay local. Runtime clips are tracked.
+/assets/audio/voices/original/
