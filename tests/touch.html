@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Two-thumb control test</title>
+<style>body{background:#14141e;color:#fff;font:16px monospace} iframe{border:none} pre{white-space:pre-wrap}</style>
+<pre id="result">Loading game…</pre>
+<iframe width="844" height="390" src="../?stop=gonzo"></iframe>
+<script>
+const frame=document.querySelector('iframe'),result=document.querySelector('#result');
+function check(value,message){if(!value)throw Error(message)}
+frame.onload=()=>{
+  try {
+    const win=frame.contentWindow,doc=win.document;
+    const pad=doc.querySelector('#touch-controls');
+    const button=name=>pad.querySelector('.touch-'+name);
+    const hit=button('fire'),right=button('right'),jump=button('jump');
+    const send=(el,type,pointerId)=>el.dispatchEvent(new win.PointerEvent(type,{pointerId,pointerType:'touch',bubbles:true,cancelable:true}));
+    const blocked=(el,type,count)=>{
+      const event=new win.Event(type,{cancelable:true,bubbles:true});
+      if(count)Object.defineProperty(event,'touches',{value:Array(count)});
+      return !el.dispatchEvent(event);
+    };
+    check(win.RUSTED_CANNON.getState().mode==='PLAY','Game did not start');
+    const style=doc.createElement('style');
+    style.textContent='#touch-controls { display:block;position:fixed;inset:0;pointer-events:none } .touch-button {pointer-events:auto}';
+    doc.head.appendChild(style);
+    check(win.getComputedStyle(doc.body).touchAction==='none','Root permits zoom');
+    check(blocked(hit,'touchstart',1),'Touch start not consumed');
+    check(blocked(doc.body,'touchmove',2),'Two-thumb drag escaped');
+    for(const type of ['gesturestart','gesturechange'])check(blocked(doc.body,type),'Pinch escaped');
+    check(!blocked(doc.querySelector('#pause-run'),'touchstart',1),'Pause tap blocked');
+    for(const [a,b] of [[right,hit],[hit,right]]){
+      send(a,'pointerdown',12);send(b,'pointerdown',13);
+      check(win.RUSTED_CANNON.getState().mode==='PLAY' && a.classList.contains('active') && b.classList.contains('active'),'Two holds');
+      send(jump,'pointerdown',14);send(jump,'pointerup',14);
+      check(!jump.classList.contains('active') && b.classList.contains('active'),'Jump disturbed other hold');
+      send(a,'pointerup',12);
+      check(!a.classList.contains('active') && b.classList.contains('active'),'Independent release');
+      send(b,'pointercancel',13);
+      check(!b.classList.contains('active'),'Cancel stuck');
+    }
+    send(hit,'pointerdown',23);send(hit,'pointerdown',24);send(hit,'lostpointercapture',23);
+    check(hit.classList.contains('active'),'Lost second hold');
+    win.dispatchEvent(new win.Event('blur'));
+    check(!pad.querySelector('.active'),'Stuck after blur');
+    pad.hidden=true;
+    check(!blocked(doc.body,'gesturestart') && !blocked(doc.body,'touchmove',2),'Menu gestures blocked');
+    pad.hidden=false;
+    result.textContent='PASS · 844 × 390 · both thumb orders, jump, release, cancel, blur, pinch guard and menu taps';
+  }catch(error){result.textContent='FAIL · '+error.message;throw error}
+};
+</script>

@@ -66,6 +66,16 @@
     #help { display: none; }
   }
   #touch-controls, #rotate-device { display: none; }
+  /* Both thumbs share the page as their gesture target, even across the
+     empty margins between the canvas and the fixed controls. */
+  html:has(#touch-controls:not([hidden])), body:has(#touch-controls:not([hidden])),
+  #touch-controls {
+    touch-action: none;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
   @media (pointer: coarse) {
     #touch-controls {
       display: block; position: fixed; inset: 0; z-index: 50;
@@ -330,17 +340,30 @@ function virtualRelease(pointerId='virtual') {
 function releaseAllVirtualInputs() {
   for (const key of new Set(virtualPointers.values())) keys[key]=false;
   virtualPointers.clear();
+  document.querySelectorAll('.touch-button.active').forEach(button=>button.classList.remove('active'));
 }
 function initTouchControls() {
+  const pad=document.getElementById('touch-controls');
+  // iOS can start a page pinch across separate buttons despite touch-action
+  // on each button. Cancel the browser gesture, keeping pointer IDs independent.
+  const guardGesture=e=>{
+    if (!pad || pad.hidden || !e.cancelable) return;
+    if (e.touches && e.touches.length<2 && !pad.contains(e.target)) return;
+    e.preventDefault();
+  };
+  for (const type of ['touchstart','touchmove','gesturestart','gesturechange']) {
+    document.addEventListener(type,guardGesture,{capture:true,passive:false});
+  }
   const buttons=document.querySelectorAll ? [...document.querySelectorAll('.touch-button[data-key]')] : [];
   for (const button of buttons) {
     const release=e=>{
       e.preventDefault(); e.stopPropagation();
-      virtualRelease(e.pointerId); button.classList.remove('active');
+      virtualRelease(e.pointerId);
+      if (![...virtualPointers.values()].includes(button.dataset.key)) button.classList.remove('active');
     };
     button.addEventListener('pointerdown',e=>{
       e.preventDefault(); e.stopPropagation();
-      button.setPointerCapture?.(e.pointerId);
+      try { button.setPointerCapture?.(e.pointerId); } catch { /* Touch may already have ended. */ }
       virtualPress(button.dataset.key,e.pointerId); button.classList.add('active');
       canvas.focus({preventScroll:true});
     },{passive:false});
@@ -4590,8 +4613,11 @@ function applyScale() {
   const wrap = document.getElementById('wrap');
   if (!wrap) return;
   const dpr = Math.max(1, Number(window.devicePixelRatio)||1);
-  const viewportW=Math.max(1,Math.round(window.visualViewport?.width||window.innerWidth));
-  const viewportH=Math.max(1,Math.round(window.visualViewport?.height||window.innerHeight));
+  // A pinch changes the visual viewport, not the layout available to the game.
+  const view=window.visualViewport;
+  const zoom=view?.scale||1;
+  const viewportW=Math.max(1,Math.round(view?.width*zoom||window.innerWidth));
+  const viewportH=Math.max(1,Math.round(view?.height*zoom||window.innerHeight));
   const coarsePointer=typeof window.matchMedia==='function'&&window.matchMedia('(pointer: coarse)').matches;
   const scaleKey = viewportW+'x'+viewportH+':'+dpr+':'+(State.integerScale?'integer':'fit')+':'+(coarsePointer?'touch':'pointer');
   if (scaleKey===scaleCacheKey) return;
