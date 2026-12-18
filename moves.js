@@ -158,14 +158,15 @@ const Moves = (() => {
   function releaseCow(p, damage) {
     const dir = p.facing;
     const start = dir>0 ? Math.max(State.camX-40, p.x-60) : Math.min(State.camX+W+40, p.x+p.w+60);
-    cow = {x:start, y:GROUND_BASE, dir, age:0, speed:300, damage, struck:new Set()};
+    cow = {x:start, y:GROUND_BASE, dir, age:0, ram:0, speed:300, damage, struck:new Set()};
     State.shake = Math.max(State.shake,1.2);
   }
 
   function updateCow(dt) {
     cow.age += dt;
+    cow.ram -= dt;
     cow.x += cow.dir*cow.speed*dt;
-    const box = {x:cow.x-27, y:cow.y-34, w:54, h:34};
+    const box = {x:cow.x-32+cow.dir*6, y:cow.y-36, w:64, h:36};
     if (State.level.smash) Smash.strike({damage:4},box,4);
     for (const obj of State.level.decors || []) {
       if (!obj.alive || !obj.hp || cow.struck.has(obj) || !aabb(box,decorBounds(obj))) continue;
@@ -175,6 +176,7 @@ const Moves = (() => {
       if (cow.struck.has(en) || en.protected || en.carried || !aabb(box,en)) continue;
       cow.struck.add(en);
       strike('nora', en, cow.damage, cow.x, true);
+      cow.ram = .2;
       if (en!==State.boss && en.kind!=='policeCar' && en.kind!=='truck' && en.alive) Night.launch(en,cow.dir,420);
       burst(cow.x+cow.dir*24, cow.y-18, 8, '#fff2c8');
       State.shake = Math.max(State.shake,2);
@@ -1044,20 +1046,21 @@ const Moves = (() => {
     ctx.restore();
   }
 
-  // Berta: Grok's galloping sheet when it has loaded, a pixel cow until then.
-  // [[x,y,w,h,footX], ...] on assets/cow.webp; null keeps the pixel cow.
-  const cowFrames = null;
+  // Berta, drawn with Grok: three gallop frames and a head-down ram (assets/cow.webp).
+  // [x, y, w, h, centre x, hoof line] per frame; the pixel cow below only shows while it loads.
+  const cowFrames = [[4,4,557,250,278,249],[565,4,530,262,264,261],[1099,4,564,259,282,258],[1667,4,508,262,254,261]];
+  const cowScale = 40/250;
   const cowSheet = new Image();
-  if (cowFrames) cowSheet.src = 'assets/cow.webp?v=1';
+  cowSheet.src = 'assets/cow.webp?v=2';
   function drawCow(c) {
-    const frame = Math.floor(c.age*12)%4;
+    const frame = c.ram>0 ? 3 : Math.floor(c.age*11)%3;
     ctx.save();
     ctx.translate(Math.round(c.x), Math.round(c.y));
     ctx.scale(c.dir,1);
-    rect(-26,-1,52,2,'#180f2777');
-    if (cowFrames && cowSheet.complete && cowSheet.naturalWidth) {
-      const [sx,sy,sw,sh,fx] = cowFrames[frame], h = 40, w = sw*h/sh;
-      ctx.drawImage(cowSheet,sx,sy,sw,sh,Math.round(-fx*h/sh),-h,Math.round(w),h);
+    rect(-32,-1,64,2,'#180f2777');
+    if (cowSheet.complete && cowSheet.naturalWidth) {
+      const [sx,sy,sw,sh,cx,foot] = cowFrames[frame], k = cowScale;
+      ctx.drawImage(cowSheet,sx,sy,sw,sh,Math.round(-cx*k),Math.round(-foot*k),Math.round(sw*k),Math.round(sh*k));
     } else {
       const leg = [[2,-2],[0,0],[-2,2],[0,0]][frame], bob = frame%2;
       const hide='#f4ecdc', brown='#8a4a22', dark='#4a2614';

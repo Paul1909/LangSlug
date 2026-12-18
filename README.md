@@ -104,7 +104,7 @@ When the yellow arrows appear, run to the edge and jump across. Each cleared car
 
 Nora is the fifth friend: short red bob, a brass cowbell and a German voice. Her **Z** is a **Cowbell Swing**, a wide arc in front of her that hits every opponent and prop inside it. Every third clang knocks enemies back, and the reach grows with the regular attack upgrades. Her **C** is the **Deadly Cow**: Berta charges in from behind her, tramples every opponent and prop in her path once and leaves at the far edge of the street. In Bordello mode each swing also sends a short bell shockwave.
 
-Her sprites, portrait and three outfits (Alpaufzug, Après-Ski, Street Parade, unlocked like everyone else's) are whole sprite sheets drawn with Grok, in `assets/nora*.webp`. Her two lines play from `assets/audio/voices/nora/` in every voice version. Her cowbell, Berta's charge and the trample are samples in `assets/audio/nora/`. Her contextual callouts are `assets/audio/new/*-nora.wav`.
+Her sprites, portrait and three outfits (Alpaufzug, Après-Ski, Street Parade, unlocked like everyone else's) are whole sprite sheets drawn with Grok, in `assets/nora*.webp`. Berta's gallop and ram frames are in `assets/cow.webp`, also drawn with Grok. Her two lines play from `assets/audio/voices/nora/` in every voice version. Her cowbell, Berta's charge and the trample are samples in `assets/audio/nora/`. Her contextual callouts are `assets/audio/new/*-nora.wav`.
 
 ## Crew and voice preview
 
