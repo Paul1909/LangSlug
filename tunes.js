@@ -29,13 +29,21 @@ const Tunes = (() => {
       attack: [74, 81, 78, 76], hit: [81, 74, 78], specialHit: [86, 78, 81, 74],
       special: [74, 81, 0, 74, 78, 76, 81, 0, 86],
       calls: ['DE FINKE!', 'HOPP, WÜRSTLI!']
+    },
+    // Nora's cowbell. The notes are only a fallback while her samples load.
+    nora: {
+      color: '#ffb27a', instrument: 'bell',
+      attack: [76, 79, 76, 81], hit: [81, 76, 79], specialHit: [57, 52, 45, 40],
+      special: [64, 0, 64, 0, 59, 0, 52],
+      calls: ['DING!', 'MUUUH!']
     }
   };
   const lines = {
     lucky: {attack:'Tortello, tortello!', special:null},
     marco: {attack:'A Bombazza', special:'Grande Drago'},
     bibi:  {attack:'Miao Miao', special:'Ottini'},
-    uli:   {attack:'Cento Percento', special:'Dio Kan'}
+    uli:   {attack:'Cento Percento', special:'Dio Kan'},
+    nora:  {attack:'Und los!', special:'Lauf, Berta, lauf!'}
   };
   // [regular, special] in seconds. Used while decoding and for file: playback
   // where a media element may have no metadata when the attack begins.
@@ -44,7 +52,8 @@ const Tunes = (() => {
     announcer:{lucky:[2.247], uli:[2.240,2.197], marco:[2.189,2.194]},
     original:{lucky:[1.144,1.480], uli:[.848,1.152], marco:[1.246,1.539], bibi:[.698,.993]},
     clean:   {lucky:[.955], uli:[.882,.822], marco:[1.133,1.486], bibi:[.682,.941]},
-    synth:   {lucky:[1.18], uli:[.999,.899], marco:[1.056,1.107], bibi:[.990,.843]}
+    synth:   {lucky:[1.18], uli:[.999,.899], marco:[1.056,1.107], bibi:[.990,.843]},
+    nora:    {nora:[1.142,2.045]}
   };
   const answers = {
     marco: {attack:[50,57], special:[57,62,69]},
@@ -61,6 +70,8 @@ const Tunes = (() => {
     // The new set only replaces five lines. Share the original clips and
     // their timing for Bibini and the instrumental Synth Wave.
     if (isWave(id,event) || (version==='announcer' && id==='bibi')) return 'original';
+    // Nora has one German set, played in every version.
+    if (id==='nora') return 'nora';
     return version;
   }
   const keyFor=(id,event,version)=>sourceBank(id,event,version)+'/'+id+'-'+event;
@@ -70,11 +81,12 @@ const Tunes = (() => {
   // Load the default at boot. Decode the alternatives only on demand.
   function load(version=defaultBank) {
     const ac=AudioFX.ensure();
+    loadNora();
     for (const id of Object.keys(lines)) {
       for (const event of ['attack','special']) {
         const key=keyFor(id,event,version);
         if (clips.has(key)) continue;
-        const folder={announcer:'announcer/', original:'play/', clean:'clean/', synth:''}[sourceBank(id,event,version)];
+        const folder={announcer:'announcer/', original:'play/', clean:'clean/', synth:'', nora:'nora/'}[sourceBank(id,event,version)];
         const url='assets/audio/voices/'+folder+id+'-'+event+'.wav';
         const clip={url};
         clips.set(key,clip);
@@ -87,6 +99,30 @@ const Tunes = (() => {
         }
       }
     }
+  }
+  // Nora's cowbell, Berta's charge and the trample, decoded once at boot.
+  const noraSounds=new Map();
+  function loadNora() {
+    const ac=AudioFX.ensure();
+    if (noraSounds.size || !ac?.decodeAudioData || typeof fetch!=='function' || location.protocol==='file:') return;
+    for (const event of ['attack','hit','special','specialHit']) {
+      const sound={};
+      noraSounds.set(event,sound);
+      fetch('assets/audio/nora/'+event+'.wav').then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(bytes=>ac.decodeAudioData(bytes)).then(buffer=>{sound.buffer=buffer;}).catch(()=>{});
+    }
+  }
+  function noraSound(event, hit) {
+    const buffer=noraSounds.get(event)?.buffer;
+    if (!buffer || !effects) return false;
+    const source=audio.createBufferSource(), gain=audio.createGain();
+    source.buffer=buffer;
+    source.playbackRate.value=event==='attack' ? 1+(Math.random()-.5)*.08 : 1;
+    gain.gain.value={attack:.35, hit:.7, special:.75, specialHit:.85}[event]*(hit && speaking ? .5 : 1);
+    source.connect(gain); gain.connect(effects);
+    source.onended=()=>gain.disconnect();
+    source.start();
+    return true;
   }
   function choose(version=gameBank) {
     stopPreview();
@@ -246,6 +282,10 @@ const Tunes = (() => {
     if (!audio || audio.state !== 'running') return;
     if (!effects) effects = channel(AudioFX.getLevel());
     const start = audio.currentTime + 0.005;
+    if (heroId==='nora') {
+      loadNora();
+      if (noraSound(event, hit)) return;
+    }
     if (voiced && answers[heroId]) {
       if (seconds) {
         const pitches=answers[heroId][event];

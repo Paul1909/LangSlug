@@ -5,7 +5,8 @@ const SoundStage = (() => {
   const band = ['singer','guitar','drums','bass','sax'].map(s=>'roxy-'+s);
   const voices = ['rage','combo5','combo9','combo13','combo17','low','low-bibi',
     'kebab','kebab-bibi','laugh','laugh-bibi',
-    ...['lucky','uli','marco','bibi'].flatMap(id=>['victory-'+id,'perfect-'+id])];
+    ...['lucky','uli','marco','bibi','nora'].flatMap(id=>['victory-'+id,'perfect-'+id]),
+    'low-nora','kebab-nora','laugh-nora'];
   const url = key => key==='neonsturm' ? 'assets/audio/neonsturm.wav' : 'assets/audio/new/'+key+'.wav';
   const extraKey='langstrasse.extraVoices';
   let extra=true;
@@ -205,20 +206,20 @@ const SoundStage = (() => {
     if(event==='combo' && State.combo<2) return;
     if(!Tunes.reserved()) accent(event);
     if(!extra) return;
-    const id=p?.hero||'lucky', bibi=id==='bibi';
+    const id=p?.hero||'lucky', bibi=id==='bibi', nora=id==='nora';
     const free=(name,gap)=>{
       if (wall<(cooldown.get(name)??0)) return false;
       cooldown.set(name,wall+gap);return true;
     };
     switch(event) {
       case 'rage': ask('rage',4); break;
-      case 'low': if(free(event,10)) ask(bibi?'low-bibi':'low',2); break;
-      case 'kebab': if(free(event,9)) ask(bibi?'kebab-bibi':'kebab',1); break;
+      case 'low': if(free(event,10)) ask(bibi?'low-bibi':nora?'low-nora':'low',2); break;
+      case 'kebab': if(free(event,9)) ask(bibi?'kebab-bibi':nora?'kebab-nora':'kebab',1); break;
       case 'perfect': if(free(event,8)) ask('perfect-'+id,2); break;
       case 'victory': ask('victory-'+id,5,.23); break;
       case 'combo':
         if(State.combo===5 && free('five',5)) {
-          ask((fifths++)%2 ? 'combo5' : bibi?'laugh-bibi':'laugh',2);
+          ask((fifths++)%2 ? 'combo5' : bibi?'laugh-bibi':nora?'laugh-nora':'laugh',2);
         } else if([9,13,17].includes(State.combo)) ask('combo'+State.combo,3);
         break;
     }

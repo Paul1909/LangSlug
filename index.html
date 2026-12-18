@@ -190,9 +190,9 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=38-1"></script>
+<script src="crew.js?v=38-2"></script>
 <script src="jukebox.js?v=38-1"></script>
-<script src="tunes.js?v=38-1"></script>
+<script src="tunes.js?v=38-2"></script>
 <script src="bus.js?v=38-1"></script>
 <script src="cast.js?v=38-1"></script>
 <script src="entrances.js?v=38-1"></script>
@@ -204,9 +204,9 @@ window.onerror=function(msg,src,line,col,err){
 <script src="street.js?v=38-1"></script>
 <script src="venues.js?v=38-1"></script>
 <script src="claus.js?v=38-1"></script>
-<script src="moves.js?v=38-1"></script>
-<script src="wardrobe.js?v=38-1"></script>
-<script src="receipt.js?v=38-1"></script>
+<script src="moves.js?v=38-2"></script>
+<script src="wardrobe.js?v=38-2"></script>
+<script src="receipt.js?v=38-2"></script>
 <script src="events.js?v=38-1"></script>
 <script src="night.js?v=38-1"></script>
 <script src="railscape.js?v=38-1"></script>
@@ -214,7 +214,7 @@ window.onerror=function(msg,src,line,col,err){
 <script src="inspectors.js?v=38-1"></script>
 <script src="train-sound.js?v=38-1"></script>
 <script src="train.js?v=38-1"></script>
-<script src="soundstage.js?v=38-1"></script>
+<script src="soundstage.js?v=38-2"></script>
 <script>
 
 
@@ -4236,6 +4236,7 @@ function drawOptions() {
 function missionHints(friend) {
   const tips={
     lucky:'Every fourth note knocks enemies back.',
+    nora:'Every third clang knocks enemies back. C lets Berta loose.',
     uli:'Every third bottle can hit a second foe.',
     marco:'Hold Z, then release to fire a dragon.',
     bibi:'You run 12% faster than the others.'
@@ -4478,8 +4479,8 @@ function render() {
   }
   if (controlsHelp) {
     const copy = showingReceipt() ? Receipt.help() : mode==='JUKEBOX' ? '1–6 / ↑ ↓ Preview · Space Pause · +/− Volume · M Mute · Enter Save · 0 Original · Esc Back' :
-      mode==='CREW' ? '1–4 Hero · Z Attack · C Special · X Poses · R Announcer · O Original · N Clean · B Synth · M Mute · Esc Back' :
-      mode==='SELECT' ? '1–4 Hero · Q/E Outfit · H Scores · V Voices · T Jukebox · Enter Select · Esc Back' :
+      mode==='CREW' ? '1–5 Hero · Z Attack · C Special · X Poses · R Announcer · O Original · N Clean · B Synth · M Mute · Esc Back' :
+      mode==='SELECT' ? '1–5 Hero · Q/E Outfit · H Scores · V Voices · T Jukebox · Enter Select · Esc Back' :
       mode==='TOUR' ? '1–7 Venue · ← → Scene · V Before/After · S Voices · Space Auto · Enter Play from here · Esc Back' :
       mode==='TITLE' ? '↑ ↓ Select · Enter Confirm · B Tour · T Jukebox · O Options · M Mute' :
       mode==='PAUSE' ? 'Esc Resume · R Character select · T Jukebox · O Options · M Mute' :
@@ -4787,11 +4788,11 @@ function bootLoop(){
     const between=q.has('street') && Number.isInteger(street) && street>=0 && street<6;
     if (q.get('stop')==='train') {
       const hero=Number(q.get('hero'));
-      if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
+      if (Number.isInteger(hero) && hero>=1 && hero<=5) State.heroIndex=hero-1;
       Train.start(true);
     } else if (stop>=0 || between || q.get('tour')==='1') {
       const hero=Number(q.get('hero'));
-      if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
+      if (Number.isInteger(hero) && hero>=1 && hero<=5) State.heroIndex=hero-1;
       Venues.start(between ? street : Math.max(0,stop), q.get('tour')==='1', between, q.get('ride')==='1');
       if (State.mode==='TOUR' && q.get('voices')==='1') Venues.voices();
     }

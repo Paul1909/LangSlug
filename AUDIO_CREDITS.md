@@ -58,3 +58,7 @@ The older synthetic performances directly in `assets/audio/voices/` include six 
 The five `assets/audio/new/roxy-*.wav` parts form an original eight-bar arrangement at 150 BPM. Each runs for 12.8 seconds. The parts combine synthesized instruments and rendered General MIDI sounds from macOS. The K.O. of a musician drops that part from the live mix. The Bordello power-up brings in Neonsturm.
 
 The 19 short event cues in the same directory cover combos, perfect dodges, low health, kebabs, the power-up and victory. The voices use locally synthesized speech with timing, pitch and layered effects. The laugh also includes a processed excerpt from the archived Lucky special. Turn off Extra Voices in Option to silence these calls independently of the original player recordings, Lucky’s bass and the score.
+
+## Nora
+
+Nora's lines and contextual callouts (`assets/audio/voices/nora/`, `assets/audio/new/*-nora.wav`) are synthetic German speech from the Eva K. voice for [Piper](https://github.com/rhasspy/piper) (CC0), with compression added afterwards. Her cowbell, Berta's charge (hooves, moo and bell) and the trample in `assets/audio/nora/` were synthesized with numpy.

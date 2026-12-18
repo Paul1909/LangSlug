@@ -4,6 +4,12 @@
 const Wardrobe=(()=>{
   const store='langstrasse.wardrobe.1';
   const closet={
+    // Nora's outfits swap her whole sprite sheet (see her looks in crew.js).
+    nora:[
+      ['Alpaufzug','4 K.O. streak',s=>s.maxCombo>=4],
+      ['Après-Ski','Smash 10 props',s=>s.sceneryDestroyed>=10],
+      ['Street Parade','Rank A or S',()=>['A','S'].includes(State.missionResult?.rank)]
+    ],
     lucky:[
       ['Mozart','4 K.O. streak',s=>s.maxCombo>=4],
       ['Heavy Metal','Smash 10 props',s=>s.sceneryDestroyed>=10],
@@ -362,7 +368,7 @@ const Wardrobe=(()=>{
   }
   const dress={lucky,uli,marco:drago,bibi:bibini};
   function draw(p,hero,x,feet,height,facing,pose={},n=worn[hero.id]){
-    if(!n)return;
+    if(!n || hero.looks)return;
     const id=hero.id,close=pose.close, crouch=p.alive!==false&&p.crouch;
     const k=close ? close.frame : crouch&&hero.frames[5]?5:pose.frame||0;
     const frame=close ? closePins[id][k] : hero.frames[k];
@@ -461,5 +467,9 @@ const Wardrobe=(()=>{
     }
     ctx.restore();
   }
-  return {draw,select,pointer,input,cycle,award};
+  // Which outfit to draw: the one being browsed on the select screen, otherwise the one worn.
+  function look(id){
+    return State.mode==='SELECT' && viewing?.id===id ? viewing.n : worn[id]||0;
+  }
+  return {draw,select,pointer,input,cycle,award,look};
 })();

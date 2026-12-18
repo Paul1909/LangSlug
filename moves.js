@@ -1,7 +1,10 @@
 // Hero attacks live in world coordinates. The game owns the input and cooldown clocks.
 const Moves = (() => {
+  // Lucky's music moveset (notes, a four-beat knockback and a sound wave).
+  const musical = id => id === 'lucky';
   const primary = {
     lucky: {speed:298, delay:.16, damage:1, color:'#66ffdf'},
+    nora:  {speed:0, delay:.27, damage:1.6, color:'#ffd45c'},
     uli:   {speed:310, delay:.17, damage:1, color:'#6fffd7'},
     marco: {speed:345, delay:.18, damage:1, color:'#e391ff'},
     arty:  {speed:269, delay:.32, damage:2, color:'#ffac55'},
@@ -9,6 +12,7 @@ const Moves = (() => {
   };
   const names = {
     lucky: ['Piano Note', 'Harmony', 'Triad', 'Rising Octave'],
+    nora:  ['Cowbell Swing', 'Big Bell', 'Double Clang', 'Alpine Thunder'],
     uli:   ['Bottle Throw', 'Quick Throw', 'Glass Shards', 'Shard Shower'],
     marco: ['Mind Blast', 'Rapid Pulse', 'Homing Pulse', 'Piercing Pulse'],
     bibi:  ['Slipper Toss', 'Spin', 'Boomerang', 'Ricochet']
@@ -21,13 +25,13 @@ const Moves = (() => {
   const streetRange = 177;
   const ink = '#21152f', white = '#fffbed';
   const chargeTime = .85;
-  let shots, fires, dog, volley, count, swing, charge, stormDelay, pack;
+  let shots, fires, dog, volley, count, swing, charge, stormDelay, pack, cow, bell;
 
   function reset() {
     shots = [];
     fires = [];
     pack = [];
-    dog = volley = swing = null;
+    dog = volley = swing = cow = bell = null;
     count = charge = stormDelay = 0;
   }
   reset();
@@ -64,7 +68,7 @@ const Moves = (() => {
   }
 
   function closePose(p) {
-    if (!p.alive || p.inVehicle) return null;
+    if (!p.alive || p.inVehicle || p.hero === 'nora') return null;
     if (swing && swing.age < (swing.kick ? .18 : .13)) {
       return {frame:swing.kick ? 2 : 1, dir:swing.dir};
     }
@@ -119,6 +123,65 @@ const Moves = (() => {
       {kind:'bottle',y,startY:y,vy:-4*arc/flight,gravity:8*arc/(flight*flight),...extra});
   }
 
+  // Nora swings her cowbell: a wide arc in front of her that hits every
+  // fighter and prop inside it. Every third clang knocks enemies back.
+  function bellReach(power) { return 30 + 5*power; }
+  function cowbell(p,damage,power) {
+    const reach = bellReach(power), x = p.x+p.w/2;
+    const box = {x:p.facing>0 ? x-4 : x-reach, y:p.y-4, w:reach+4, h:p.h+6};
+    const third = count++%3 === 2;
+    bell = {age:0, dir:p.facing, reach, third};
+    let hit = false;
+    for (const en of targets()) {
+      if (en.entering || en.carried || en.protected || !aabb(box,en)) continue;
+      strike('nora', en, damage*(third ? 1.35 : 1), x, false);
+      hit = true;
+      if (third && en!==State.boss && en.kind!=='policeCar' && en.kind!=='truck' && en.alive)
+        Night.launch(en,p.facing,300);
+    }
+    if (State.level.smash) Smash.strike({damage},box);
+    for (const obj of State.level.decors || []) {
+      if (obj.alive && obj.hp && aabb(box,decorBounds(obj))) { hitDecor(obj,damage,'player',p.facing); hit = true; }
+    }
+    for (const solid of State.level.solids) {
+      if (solid.alive && solid.type!=='platform' && solid.type!=='ground' && solid.type!=='wall' && aabb(box,solid)) {
+        hitSolid(solid,damage); hit = true;
+      }
+    }
+    if (hit) {
+      burst(x+p.facing*reach*.8, p.y+p.h*.4, third ? 9 : 5, '#ffd45c');
+      if (third) State.shake = Math.max(State.shake,1.6);
+    }
+  }
+
+  // Berta the cow charges in from behind Nora and tramples everyone once.
+  function releaseCow(p, damage) {
+    const dir = p.facing;
+    const start = dir>0 ? Math.max(State.camX-40, p.x-60) : Math.min(State.camX+W+40, p.x+p.w+60);
+    cow = {x:start, y:GROUND_BASE, dir, age:0, speed:300, damage, struck:new Set()};
+    State.shake = Math.max(State.shake,1.2);
+  }
+
+  function updateCow(dt) {
+    cow.age += dt;
+    cow.x += cow.dir*cow.speed*dt;
+    const box = {x:cow.x-27, y:cow.y-34, w:54, h:34};
+    if (State.level.smash) Smash.strike({damage:4},box,4);
+    for (const obj of State.level.decors || []) {
+      if (!obj.alive || !obj.hp || cow.struck.has(obj) || !aabb(box,decorBounds(obj))) continue;
+      cow.struck.add(obj); hitDecor(obj,cow.damage,'player',cow.dir);
+    }
+    for (const en of targets()) {
+      if (cow.struck.has(en) || en.protected || en.carried || !aabb(box,en)) continue;
+      cow.struck.add(en);
+      strike('nora', en, cow.damage, cow.x, true);
+      if (en!==State.boss && en.kind!=='policeCar' && en.kind!=='truck' && en.alive) Night.launch(en,cow.dir,420);
+      burst(cow.x+cow.dir*24, cow.y-18, 8, '#fff2c8');
+      State.shake = Math.max(State.shake,2);
+    }
+    if (cow.age > 3 || (cow.dir>0 ? cow.x > State.camX+W+50 : cow.x < State.camX-50)) cow = null;
+  }
+
   function bordello(p,damage,speed) {
     if (p.hero==='bibi') {
       if (!pack.length) {
@@ -132,9 +195,12 @@ const Moves = (() => {
       for(const [mult,arc] of [[1.13,2],[.96,18],[.87,32],[.78,50]]) {
         throwBottle(p,speed*mult,damage*.42,arc,{power:0,bonus:true});
       }
+    } else if (p.hero==='nora') {
+      const ring=launch(p,250,damage*1.3,13,{kind:'ring',bonus:true,struck:new Set()});
+      ring.y=ring.startY=p.y+p.h*.45;
     } else if (stormDelay<=0) {
       stormDelay=.38;
-      if (p.hero==='lucky') {
+      if (musical(p.hero)) {
         const shot=launch(p,225,damage*2,21,
           {kind:'storm',bonus:true,topNote:36,struck:new Set()});
         shot.y=shot.startY=p.y+p.h*.52;
@@ -150,11 +216,19 @@ const Moves = (() => {
     const speed = power && (p.hero === 'uli' || p.hero === 'marco') ? attack.speed*1.2 : attack.speed;
     const damage = attack.damage*strength(power)*Night.power(p);
     if (Night.active()) bordello(p,damage,speed);
+    if (p.hero === 'nora') {
+      swing = null;
+      p.shootCd = attack.delay;
+      p.attackT = .2;
+      cowbell(p,damage,power);
+      Tunes.play('nora','attack',p.x+p.w/2,p.y+p.h/2);
+      return;
+    }
     const enemy = closeTarget(p);
     if (enemy) return melee(p,enemy,power);
     swing = null;
     p.shootCd = attack.delay;
-    p.attackT = p.hero === 'lucky' ? .42 : .17;
+    p.attackT = musical(p.hero) ? .42 : .17;
     const index=count++;
     const shot = p.hero==='uli'
       ? throwBottle(p,speed,damage,9,{index,power,gold:index%3===2 || Night.active()})
@@ -166,13 +240,16 @@ const Moves = (() => {
   function special(p) {
     if (!p.alive || p.grenadeCd > 0) return;
     swing = null;
-    p.specialT = p.hero === 'lucky' ? .92 : .48;
+    p.specialT = musical(p.hero) ? .92 : p.hero==='nora' ? .7 : .48;
     p.grenadeCd = 6;
     const x = p.x + p.w/2, y = p.y + p.h/2;
     Tunes.play(p.hero, 'special', x, y);
     switch (p.hero) {
       case 'lucky':
         launch(p, 218, 6, 18, {special:true, struck:new Set()});
+        break;
+      case 'nora':
+        releaseCow(p, 6*Night.power(p));
         break;
       case 'uli':
         volley = {age:0, remaining:4};
@@ -289,7 +366,7 @@ const Moves = (() => {
       if (lob) return true;
       strike(s.hero, en, s.damage, s.x, s.special);
       // The last beat of Lucky's four-note pattern has extra bass.
-      if (s.hero==='lucky' && !s.special && (s.kind==='storm' || s.index%4===3)
+      if (musical(s.hero) && !s.special && (s.kind==='storm' || s.index%4===3)
           && en!==State.boss && en.kind!=='policeCar' && en.alive) {
         Night.launch(en,s.dir,s.kind==='storm' ? 365 : 250);
         burst(s.x,s.y,7,'#66ffdf');
@@ -355,7 +432,7 @@ const Moves = (() => {
         burst(s.x,s.y,2,primary[s.hero].color);
         return false;
       }
-      if (s.hero === 'lucky') {
+      if (musical(s.hero)) {
         s.y = s.startY + Math.sin(s.age*17)*3;
         s.topNote = s.power*8 + (s.power === 3 ? Math.round(8*Math.abs(Math.sin(s.age*12))) : 0);
       }
@@ -374,6 +451,7 @@ const Moves = (() => {
         s.y = s.startY - (s.power ? Math.abs(Math.sin(s.age*9))*11 : Math.sin(s.age*8)*4);
       }
     }
+    if (s.kind === 'ring' && s.age > .45) return false;
     if (s.x < State.camX-40 || s.x > State.camX+W+40 || s.age > 2.5) return false;
     if (collide(s) || s.y + s.radius >= GROUND_BASE && s.gravity) {
       impact(s);
@@ -480,6 +558,8 @@ const Moves = (() => {
     }
     fires = fires.filter(f => f.age < 2.35);
     if (dog) updateDog(State.player, dt);
+    if (cow) updateCow(dt);
+    if (bell && (bell.age+=dt) >= .2) bell = null;
   }
 
   // Sprites use the same logical pixel grid as the fighters, including at 6x scale.
@@ -850,6 +930,16 @@ const Moves = (() => {
     ctx.scale(s.dir,1);
     switch (s.hero) {
       case 'lucky': music(s); break;
+      case 'nora': {
+        // A bell-shaped shockwave that widens as it travels.
+        const r = 6+s.age*22;
+        ctx.globalAlpha = Math.max(0,1-s.age/.45);
+        for (const [k,c] of [[1,'#ffd45c'],[.66,'#fff2c8']]) {
+          ctx.strokeStyle = c; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(-4,0,r*k,-1.1,1.1); ctx.stroke();
+        }
+        break;
+      }
       case 'marco': psychic(s); break;
       case 'uli':
         if (!s.special) { drawBottle(s); break; }
@@ -954,6 +1044,59 @@ const Moves = (() => {
     ctx.restore();
   }
 
+  // Berta: Grok's galloping sheet when it has loaded, a pixel cow until then.
+  // [[x,y,w,h,footX], ...] on assets/cow.webp; null keeps the pixel cow.
+  const cowFrames = null;
+  const cowSheet = new Image();
+  if (cowFrames) cowSheet.src = 'assets/cow.webp?v=1';
+  function drawCow(c) {
+    const frame = Math.floor(c.age*12)%4;
+    ctx.save();
+    ctx.translate(Math.round(c.x), Math.round(c.y));
+    ctx.scale(c.dir,1);
+    rect(-26,-1,52,2,'#180f2777');
+    if (cowFrames && cowSheet.complete && cowSheet.naturalWidth) {
+      const [sx,sy,sw,sh,fx] = cowFrames[frame], h = 40, w = sw*h/sh;
+      ctx.drawImage(cowSheet,sx,sy,sw,sh,Math.round(-fx*h/sh),-h,Math.round(w),h);
+    } else {
+      const leg = [[2,-2],[0,0],[-2,2],[0,0]][frame], bob = frame%2;
+      const hide='#f4ecdc', brown='#8a4a22', dark='#4a2614';
+      ctx.translate(0,-bob);
+      for (const [x,o] of [[-18,leg[0]],[-12,leg[1]],[10,leg[1]],[16,leg[0]]]) {
+        rect(x+o,-10,4,10,ink); rect(x+o+1,-9,2,7,hide); rect(x+o,-2,4,2,dark);
+      }
+      rect(-24,-26,44,17,ink); rect(-23,-25,42,15,hide);
+      rect(-20,-25,12,9,brown); rect(-2,-22,10,8,brown); rect(10,-25,8,6,brown);
+      rect(-27,-26,4,2,ink); rect(-29,-25,2,8,dark);
+      rect(16,-32,14,14,ink); rect(17,-31,12,12,brown); rect(25,-24,6,6,'#f3a6a0');
+      rect(27,-22,1,1,ink); rect(29,-22,1,1,ink);
+      rect(18,-28,3,2,'#ff3030');
+      rect(16,-35,2,4,'#efe1b6'); rect(24,-35,2,4,'#efe1b6');
+      rect(17,-18,6,3,'#d8342c'); rect(18,-15,5,5,'#e8b83a'); rect(19,-11,3,1,dark);
+      if (frame===3) { rect(31,-27,3,1,white); rect(32,-25,4,1,white); }
+    }
+    ctx.restore();
+    if (c.age < .6) {
+      ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y-48));
+      speech('MUUUH!',-18); ctx.restore();
+    }
+  }
+
+  function drawBell(p) {
+    if (!p?.alive) return;
+    const t = bell.age/.2, x = p.x+p.w/2, y = p.y+p.h*.42;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(bell.dir,1);
+    ctx.globalAlpha = Math.max(0,1-t);
+    ctx.strokeStyle = bell.third ? '#fff2c8' : '#ffd45c';
+    ctx.lineWidth = bell.third ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(2,0,bell.reach*(.55+.45*t),-1.25+.6*t,.35+.6*t);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function draw() {
     ctx.save();
     for (const f of fires) {
@@ -978,6 +1121,8 @@ const Moves = (() => {
       ctx.restore();
     }
     if (dog) drawDog(dog);
+    if (cow) drawCow(cow);
+    if (bell) drawBell(State.player);
     for(const pup of pack) {
       if (pup.x>=State.camX-14 && pup.x<=State.camX+W+14) drawDog(pup,true);
     }

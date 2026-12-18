@@ -2,7 +2,7 @@
 // Results, aliases and standings stay on this device. Sharing is opt-in.
 const Receipt = (() => {
   const store='langstrasse.records.v1';
-  const names={lucky:'Lucky',uli:'Uli',marco:'Grande Drago',bibi:'Bibini'};
+  const names={lucky:'Lucky',uli:'Uli',marco:'Grande Drago',bibi:'Bibini',nora:'Nora'};
   const levels=['Recruit','Arcade','Veteran'], filters=['all',...Object.keys(names)];
   const ink='#171128', chalk='#fff4df', mint='#54f1d2', pink='#ff86a5', gold='#ffd365', dull='#c1b3d3';
   const count=n=>Number.isFinite(n)?Math.max(0,Math.round(n)):0;
