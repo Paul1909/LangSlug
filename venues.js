@@ -6,14 +6,24 @@ const Venues = (() => {
   const tasks=['Beat 2 thugs','Heal & recharge','Beat 3 bouncers','Beat 5 rockers',
     '3 pickpockets','Beat 3 rappers','Klaus & guards'];
   const colors=['#75e6ff','#6affb6','#ffc452','#ff6f8c','#ff83dd','#ffb06b','#ffd57c'];
+  // The street pictures are WebP (about a fifth of the PNG size). The four intact sheets
+  // load first; the ruins only start once those have arrived, so on a slow connection
+  // the street appears as soon as possible.
+  const later=[];
   function atlas(name) {
     const intact=new Image(), wreck=new Image();
-    intact.src='assets/'+name+'.png';
-    wreck.src='assets/'+name+'-wreck.png';
+    intact.fetchPriority='high';
+    intact.src='assets/'+name+'.webp';
+    later.push(()=>{ wreck.src='assets/'+name+'-wreck.webp'; });
     return {intact,wreck};
   }
   const clubs=atlas('clubs'), bars=atlas('locales');
   const west=atlas('links-a'), east=atlas('links-b');
+  Promise.all([clubs,bars,west,east].map(s=>new Promise(done=>{
+    if (s.intact.complete) return done();
+    s.intact.addEventListener('load',done,{once:true});
+    s.intact.addEventListener('error',done,{once:true});
+  }))).then(()=>later.forEach(start=>start()));
   const streets=['DÖNER','LAUNDROMAT','ROXY TICKETS','BACKSTAGE','VIADUKT','FLOWER SHOP'];
   const ready=img=>img.complete && img.naturalWidth>0;
   const progress=(sheet,page)=>ready(sheet.wreck) ? Smash.progress(page) : 0;

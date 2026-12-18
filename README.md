@@ -156,6 +156,8 @@ The game includes the finished audio clips. Rebuilding voice effects with the op
 - `venues.js` draws the locations, the route indicator and the interactive tour.
 - `cast.js` animates street opponents, the musicians and the rats.
 - `claus.js` controls the nightclub and boss encounter.
+- `fullscreen.js` adds the fullscreen button and the **F** key.
+- The art in `assets/` is WebP, about a fifth of the PNG size (58 MB → 12 MB, `atlas.js` 18 → 4 MB). The title street loads first, with a quarter-size copy built into the page until it arrives, then the four intact street sheets, then the ruins. `langstrasse-night.png` stays only as the link preview picture.
 - `tunes.js` selects attack recordings and synthesizes character cues.
 - `jukebox.js` draws the soundtrack picker and handles its touch targets.
 

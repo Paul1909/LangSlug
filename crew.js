@@ -8,12 +8,12 @@ const Crew = (() => {
   noraSheet.src = 'assets/nora.webp';
   noraFace.src = 'assets/nora-portrait.webp';
   const outfit = n => { const img = new Image(); img.src = 'assets/nora-'+n+'.webp'; return img; };
-  luckyFace.src = 'assets/lucky-portrait.png';
-  uliFace.src = 'assets/uli-portrait.png';
-  portraits.src = 'assets/portraits.png';
-  duo.src = 'assets/duo.png';
-  crouchingLucky.src = 'assets/lucky.png';
-  group.src = 'assets/friends.png';
+  luckyFace.src = 'assets/lucky-portrait.webp';
+  uliFace.src = 'assets/uli-portrait.webp';
+  portraits.src = 'assets/portraits.webp';
+  duo.src = 'assets/duo.webp';
+  crouchingLucky.src = 'assets/lucky.webp';
+  group.src = 'assets/friends.webp';
   const friends = [
     {id:'lucky', name:'LUCKY', color:'#ffcc55', height:42, sheet:duo,
      faceSheet:luckyFace, face:[0,0,1254,1254], attack:'Piano Note', special:'Synth Wave',

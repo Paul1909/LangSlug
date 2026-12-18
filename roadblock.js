@@ -3,7 +3,7 @@
 const Roadblock = (() => {
   const stop=4.5;
   const sheet=new Image();
-  sheet.src='assets/polizei.png';
+  sheet.src='assets/polizei.webp';
   const width=118, height=50;
   const frames=[];
   function frame(wreck) {

@@ -138,8 +138,8 @@ const Inspectors = (() => {
   // Use the same face, body proportions and boot anchor as the street cast.
   // Tailor two uniforms on the sprite grid once, before posing the limbs.
   const idle=new Image(), ticket=new Image();
-  idle.src='assets/patrons-a.png';
-  ticket.src='assets/patrons-b.png';
+  idle.src='assets/patrons-a.webp';
+  ticket.src='assets/patrons-b.webp';
   const costumes=new Map();
   const navy='#16203e', ink='#100f29', red='#ec2948', white='#f5f8ff';
   function suit(variant,raised) {

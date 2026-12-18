@@ -129,7 +129,7 @@ const Wardrobe=(()=>{
   function atlas(name){
     if(!images[name]){
       images[name]=new Image();
-      images[name].src='assets/'+name+'.png';
+      images[name].src='assets/'+name+'.webp';
     }
     return images[name];
   }

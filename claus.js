@@ -2,7 +2,7 @@
 // entities so every player's attacks can hit them, even during a throw.
 const Claus = (() => {
   const sheet = new Image();
-  sheet.src = 'assets/claus-sprites.png';
+  sheet.src = 'assets/claus-sprites.webp';
   // Source rectangle, logical width and height, distance from left edge to feet.
   const poses = [
     [188, 67, 186, 420, 22, 49, 11],

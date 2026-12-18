@@ -2,7 +2,7 @@
 const Cast = (() => {
   const load = name => {
     const art = new Image();
-    art.src = 'assets/' + name + '.png';
+    art.src = 'assets/' + name + '.webp';
     return art;
   };
   const idle = load('patrons-a'), action = load('patrons-b'), acts = load('artists');
