@@ -48,11 +48,10 @@ const Tunes = (() => {
   // [regular, special] in seconds. Used while decoding and for file: playback
   // where a media element may have no metadata when the attack begins.
   const defaultBank='announcer';
+  // One voice set: the Announcer recordings, with Bibini's original takes and Lucky's Synth Wave.
   const lengths={
     announcer:{lucky:[2.247], uli:[2.240,2.197], marco:[2.189,2.194]},
-    original:{lucky:[1.144,1.480], uli:[.848,1.152], marco:[1.246,1.539], bibi:[.698,.993]},
-    clean:   {lucky:[.955], uli:[.882,.822], marco:[1.133,1.486], bibi:[.682,.941]},
-    synth:   {lucky:[1.18], uli:[.999,.899], marco:[1.056,1.107], bibi:[.990,.843]},
+    original:{lucky:[1.144,1.480], bibi:[.698,.993]},
     nora:    {nora:[1.142,2.045]}
   };
   const answers = {
@@ -63,7 +62,7 @@ const Tunes = (() => {
   const clips=new Map();
   let speaking=null, nextCall=0, regularAt=0, gameBank=defaultBank, reviewBank=defaultBank;
   const bank=()=>State.mode==='CREW' ? reviewBank : gameBank;
-  const line=(id,event)=>id==='lucky' && event==='attack' && bank()==='synth' ? 'AHAHAHHA' : lines[id]?.[event];
+  const line=(id,event)=>lines[id]?.[event];
   // Voice comparisons never change the instrumental wave.
   const isWave=(id,event)=>id==='lucky' && event==='special';
   function sourceBank(id,event,version=bank()) {
@@ -86,7 +85,7 @@ const Tunes = (() => {
       for (const event of ['attack','special']) {
         const key=keyFor(id,event,version);
         if (clips.has(key)) continue;
-        const folder={announcer:'announcer/', original:'play/', clean:'clean/', synth:'', nora:'nora/'}[sourceBank(id,event,version)];
+        const folder={announcer:'announcer/', original:'play/', nora:'nora/'}[sourceBank(id,event,version)];
         const url='assets/audio/voices/'+folder+id+'-'+event+'.wav';
         const clip={url};
         clips.set(key,clip);

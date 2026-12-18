@@ -112,6 +112,27 @@
       font: 800 18px/1.5 monospace; letter-spacing: .04em;
     }
   }
+  /* Fullscreen mode (fullscreen.js) */
+  #fs-button {
+    position: fixed; z-index: 80; width: 44px; height: 44px; padding: 10px; box-sizing: border-box;
+    left: max(6px,env(safe-area-inset-left)); top: max(6px,env(safe-area-inset-top));
+    color: #e1d7ed; background: rgba(33,27,50,.8); border: 2px solid currentColor; border-radius: 8px;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  #fs-button svg { display: block; width: 100%; height: 100%; }
+  #fs-button:hover, #fs-button:focus-visible { color: #ffcf69; }
+  #fs-button[hidden], #fs-tip[hidden] { display: none; }
+  #fs-button .on, .fullscreen #fs-button .off { display: none; }
+  .fullscreen #fs-button .on { display: inline; }
+  #fs-tip {
+    position: fixed; z-index: 81; left: 50%; top: 14px; transform: translateX(-50%); box-sizing: border-box;
+    width: max-content; max-width: min(440px,calc(100vw - 28px)); padding: 10px 14px;
+    color: #f0c14a; background: #211b32; border: 2px solid; font: bold 13px/1.45 monospace; text-align: center;
+  }
+  .fullscreen #help { display: none; }
+  .fullscreen #wrap { max-height: none; box-shadow: none; }
+  .fullscreen.fs-idle, .fullscreen.fs-idle * { cursor: none !important; }
+  @media (hover: hover) and (pointer: fine) { .fullscreen.fs-idle #fs-button { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -182,7 +203,9 @@
   <button class="touch-button touch-pause" data-key="escape" aria-label="Pause">Ⅱ</button>
 </div>
 <div id="rotate-device">ROTATE DEVICE<br><span style="font-size:12px;color:#e8eef7">TURN YOUR DEVICE SIDEWAYS</span></div>
-<div id="help">WASD / Arrows Move · Z/J Attack · ↓ + Z Smash props · X/K/Space Double jump · C/L Special · Esc Pause · M Mute</div>
+<button id="fs-button" type="button" aria-label="Fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path class="off" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="on" d="M7 2v5H2M18 7h-5V2M13 18v-5h5M2 13h5v5"/></svg></button>
+<div id="fs-tip" role="status" hidden></div>
+<div id="help">WASD / Arrows Move · Z/J Attack · ↓ + Z Smash props · X/K/Space Double jump · C/L Special · Esc Pause · M Mute · F Fullscreen</div>
 <script>
 window.onerror=function(msg,src,line,col,err){
   try{var d=document.getElementById('dbg'); if(d) d.textContent='ERR '+msg+' @'+line; var b=document.getElementById('modebadge'); if(b) b.textContent='ERR';}catch(e){}
@@ -190,9 +213,9 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=38-2"></script>
+<script src="crew.js?v=38-3"></script>
 <script src="jukebox.js?v=38-1"></script>
-<script src="tunes.js?v=38-2"></script>
+<script src="tunes.js?v=38-3"></script>
 <script src="bus.js?v=38-1"></script>
 <script src="cast.js?v=38-1"></script>
 <script src="entrances.js?v=38-1"></script>
@@ -4479,10 +4502,10 @@ function render() {
   }
   if (controlsHelp) {
     const copy = showingReceipt() ? Receipt.help() : mode==='JUKEBOX' ? '1–6 / ↑ ↓ Preview · Space Pause · +/− Volume · M Mute · Enter Save · 0 Original · Esc Back' :
-      mode==='CREW' ? '1–5 Hero · Z Attack · C Special · X Poses · R Announcer · O Original · N Clean · B Synth · M Mute · Esc Back' :
+      mode==='CREW' ? '1–5 Hero · Z Attack · C Special · X Poses · M Mute · Esc Back' :
       mode==='SELECT' ? '1–5 Hero · Q/E Outfit · H Scores · V Voices · T Jukebox · Enter Select · Esc Back' :
       mode==='TOUR' ? '1–7 Venue · ← → Scene · V Before/After · S Voices · Space Auto · Enter Play from here · Esc Back' :
-      mode==='TITLE' ? '↑ ↓ Select · Enter Confirm · B Tour · T Jukebox · O Options · M Mute' :
+      mode==='TITLE' ? '↑ ↓ Select · Enter Confirm · B Tour · T Jukebox · O Options · M Mute · F Fullscreen' :
       mode==='PAUSE' ? 'Esc Resume · R Character select · T Jukebox · O Options · M Mute' :
       mode==='OPTIONS' ? '↑ ↓ Select · ← → Adjust · Enter Confirm · T Jukebox · M Mute · Esc Back' :
       mode==='PLAY' && Train.active() ? '← → Move · X/K/Space Double jump · ↓ Duck · Z/J Attack · C/L Special · Esc Pause · M Mute' :
@@ -4492,10 +4515,6 @@ function render() {
   if (selectionStatus) {
     const hero=(mode==='SELECT' || mode==='CREW') && Crew.current();
     let status=hero ? `${hero.name}. Attack ${hero.attack}. Special ${hero.special}.` : '';
-    if (mode==='CREW') {
-      const labels={announcer:'Announcer',original:'Original',clean:'Clean',synth:'Synth'};
-      status+=' '+labels[Tunes.bank()]+'. In game '+labels[Tunes.gameBank()]+'.';
-    }
     if (mode==='BRIEF' && State.mission===0) {
       status='Mission briefing. '+VO.brief[0].map(item=>item.line).join(' ')+' '+
         missionHints(Crew.current()).map(([label,hint])=>label+'. '+hint).join(' ');
@@ -4620,20 +4639,21 @@ function applyScale() {
   const viewportW=Math.max(1,Math.round(view?.width*zoom||window.innerWidth));
   const viewportH=Math.max(1,Math.round(view?.height*zoom||window.innerHeight));
   const coarsePointer=typeof window.matchMedia==='function'&&window.matchMedia('(pointer: coarse)').matches;
-  const scaleKey = viewportW+'x'+viewportH+':'+dpr+':'+(State.integerScale?'integer':'fit')+':'+(coarsePointer?'touch':'pointer');
+  const full=document.documentElement.classList.contains('fullscreen');
+  const scaleKey = viewportW+'x'+viewportH+':'+dpr+':'+(State.integerScale?'integer':'fit')+':'+(coarsePointer?'touch':'pointer')+(full?':full':'');
   if (scaleKey===scaleCacheKey) return;
   scaleCacheKey = scaleKey;
   const help = document.getElementById('help');
   const helpVisible = help && getComputedStyle(help).display !== 'none';
-  const margin = viewportW < 900 ? 4 : 24;
-  const helpReserve = helpVisible ? Math.max(36, help.offsetHeight + 24) : 8;
+  const margin = full ? 0 : viewportW < 900 ? 4 : 24;
+  const helpReserve = full ? 0 : helpVisible ? Math.max(36, help.offsetHeight + 24) : 8;
   const maxW = Math.max(1, viewportW-margin);
   const maxH = Math.max(1, viewportH-helpReserve-margin);
   const fit = Math.max(0.01, Math.min(maxW/W, maxH/H));
   // Integer scaling is ideal on desktop, but on a landscape phone flooring a
   // 1.5x fit to 1x wastes a third of the screen. Touch devices always use the
   // exact fractional fit while the high-density backing canvas stays crisp.
-  const scale = State.integerScale && !coarsePointer && fit>=1 ? Math.max(1, Math.floor(fit)) : fit;
+  const scale = State.integerScale && !full && !coarsePointer && fit>=1 ? Math.max(1, Math.floor(fit)) : fit;
   const cssW = Math.max(1, Math.floor(W*scale));
   const cssH = Math.max(1, Math.floor(H*scale));
   if (wrap.dataset.cssSize !== cssW+'x'+cssH) {
@@ -4829,5 +4849,6 @@ try { render(); } catch (e) {}
 
 
 </script>
+<script src="fullscreen.js?v=1"></script>
 </body>
 </html>

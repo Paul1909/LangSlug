@@ -13,7 +13,9 @@ Five friends are heading down Zürich’s Langstrasse to House of Klaus on Satur
 
 **Close combat** kicks in automatically when you face a nearby fighter. The character raises their fists. Hold **Z**, **J** or **Hit** for a straight punch followed by a front kick. Each hit benefits from your current upgrade. Step out of reach to resume ranged attacks. **C** and **L** still use your special. [See the seven fighting stances](http://localhost:9093/lineup.html?melee=1).
 
-Move with **A/D** or **←/→**, jump with **X**, **K** or **Space**, and crouch with **S** or **↓**. Tap a jump key or the on-screen **Jump** button again in midair to double jump. All four friends get their second jump back on landing. Each special recharges in six seconds. **Esc** pauses the game. **M** toggles audio. Phones and tablets have touch controls in landscape.
+Move with **A/D** or **←/→**, jump with **X**, **K** or **Space**, and crouch with **S** or **↓**. Tap a jump key or the on-screen **Jump** button again in midair to double jump. All five friends get their second jump back on landing. Each special recharges in six seconds. **Esc** pauses the game. **M** toggles audio. Phones and tablets have touch controls in landscape.
+
+**F** or the button in the top-left corner switches to fullscreen. The game then fills the screen, Android turns it sideways by itself, and leaving fullscreen mid-fight pauses. In Chrome and Edge, **Esc** still pauses and holding it leaves fullscreen. iPhones have no fullscreen in the browser: use Share → Add to Home Screen.
 
 The top-right controls stay available during play and pause. **Restart** starts a fresh run at Bus 31 with the same friend. **Exit** returns to character selection, as does **R** while paused. Both actions reset your score, lives and upgrades immediately.
 
@@ -104,15 +106,13 @@ When the yellow arrows appear, run to the edge and jump across. Each cleared car
 
 Nora is the fifth friend: short red bob, a brass cowbell and a German voice. Her **Z** is a **Cowbell Swing**, a wide arc in front of her that hits every opponent and prop inside it. Every third clang knocks enemies back, and the reach grows with the regular attack upgrades. Her **C** is the **Deadly Cow**: Berta charges in from behind her, tramples every opponent and prop in her path once and leaves at the far edge of the street. In Bordello mode each swing also sends a short bell shockwave.
 
-Her sprites, portrait and three outfits (Alpaufzug, Après-Ski, Street Parade, unlocked like everyone else's) are whole sprite sheets drawn with Grok, in `assets/nora*.webp`. Berta's gallop and ram frames are in `assets/cow.webp`, also drawn with Grok. Her two lines play from `assets/audio/voices/nora/` in every voice version. Her cowbell, Berta's charge and the trample are samples in `assets/audio/nora/`. Her contextual callouts are `assets/audio/new/*-nora.wav`.
+Her sprites, portrait and three outfits (Alpaufzug, Après-Ski, Street Parade, unlocked like everyone else's) are whole sprite sheets drawn with Grok, in `assets/nora*.webp`. Berta's gallop and ram frames are in `assets/cow.webp`, also drawn with Grok. Her two lines play from `assets/audio/voices/nora/`. Her cowbell, Berta's charge and the trample are samples in `assets/audio/nora/`. Her contextual callouts are `assets/audio/new/*-nora.wav`.
 
 ## Crew and voice preview
 
 [Try Lucky’s Synth Wave](http://localhost:9093/?crew=1&v=23) with **C**. To compare voices at a particular stop press **S** in the tour. From character selection press **V** or tap **Voices**. Select a friend with **1–5** or the arrows. Press **X** to see their poses. Press **Z** for the regular line or **C** for the special. You can also tap each character and move. Music and combat sounds stay quiet while you listen.
 
-**R** selects the default Announcer voices for Lucky, Uli and Grande Drago. Bibini keeps her original calls. Lucky’s special always uses the same synth bass.
-
-Switch versions to replay the last line. **O** plays the trimmed original recordings, **N** plays the cleaned set and **B** previews the synthetic demo. **Enter** starts the game with the last R, O or N selection. **Esc** returns to the tour or character selection. Reloading restores Announcer.
+There is one voice set. Lucky, Uli and Grande Drago speak the Announcer recordings, Bibini keeps her original calls, and Lucky’s special always uses the same synth bass. **Enter** starts the game. **Esc** returns to the tour or character selection.
 
 | Friend | Regular | Special |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ Switch versions to replay the last line. **O** plays the trimmed original record
 | Bibini | Miao Miao | Ottini |
 | Nora | Und los! | Lauf, Berta, lauf! |
 
-The game plays the saved recordings at their original pitch and speed. Voices follow the effects volume and briefly lower the music. Sustained fire normally leaves eight seconds between repeated calls. The new contextual callouts are synthesized. To hear only the selected combat voices, turn **Extra Voices** off in **Option**. This preference is saved in the browser. Specials take priority. Synth Wave keeps the hit caption and silences Lucky’s piano while the bass plays. Run `python3 tools/game-sounds.py` in the game folder to rebuild the seven cuts and synth bass. Run `python3 tools/clean-voices.py` for the optional cleaned set.
+The game plays the saved recordings at their original pitch and speed. Voices follow the effects volume and briefly lower the music. Sustained fire normally leaves eight seconds between repeated calls. The new contextual callouts are synthesized. To hear only the selected combat voices, turn **Extra Voices** off in **Option**. This preference is saved in the browser. Specials take priority. Synth Wave keeps the hit caption and silences Lucky’s piano while the bass plays. Run `python3 tools/game-sounds.py` in the game folder to rebuild Bibini’s two cuts and the synth bass.
 
 ## Local play
 

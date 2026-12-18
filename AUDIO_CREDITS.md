@@ -45,13 +45,11 @@ The distributed OGG files were normalized locally to -20 LUFS.
 
 ## Langstrasse Bordello additions
 
-The default Announcer set uses five stereo WAVs supplied in Langstrasse Announcer Voices. Lucky’s regular attack and both moves by Uli and Grande Drago play the unmodified recordings in `assets/audio/voices/announcer/`. Bibini’s Miao Miao and Ottini and Lucky’s instrumental Synth Wave play from `assets/audio/voices/play/`.
+The game's one voice set uses five stereo WAVs supplied in Langstrasse Announcer Voices. Lucky’s regular attack and both moves by Uli and Grande Drago play the unmodified recordings in `assets/audio/voices/announcer/`. Bibini’s Miao Miao and Ottini and Lucky’s instrumental Synth Wave play from `assets/audio/voices/play/`.
 
-The eight player-recorded first takes from the local recording page are preserved byte for byte in `assets/audio/voices/original/`. The recorder applied trimming, high-pass filtering, gain and limiting at export. The Original set in `assets/audio/voices/play/` uses seven of these recordings with only the beginnings trimmed. Every sample from the cut through the end is unchanged. Lucky’s Synth Wave uses an original synthesized bass note that pulses in time with the animated wave. The edit points and bass synthesis are in `tools/game-sounds.py`.
+The eight player-recorded first takes from the local recording page are preserved byte for byte in `assets/audio/voices/original/`. The recorder applied trimming, high-pass filtering, gain and limiting at export. `assets/audio/voices/play/` keeps Bibini's two recordings with only the beginnings trimmed. Every sample from the cut through the end is unchanged. Lucky’s Synth Wave uses an original synthesized bass note that pulses in time with the animated wave. The edit points and bass synthesis are in `tools/game-sounds.py`.
 
-The optional `assets/audio/voices/clean/` copies use additional manual edits, EQ, compression and short fades. The instrumental wave replaces Lucky’s special vocal across all in-game sets.
-
-The older synthetic performances directly in `assets/audio/voices/` include six Italian lines using macOS speech with hand-shaped pitch contours, timing and short echoes. Lucky’s old regular laugh layers the macOS Jester voice with a synthesized belly laugh. His archived growl uses layered vocal synthesis and filtered noise. The clips use mono PCM16 at 22.05 kHz. The instrumental answers and character tunes are generated at runtime in `tunes.js`. The club plays Nachtzug at 184 BPM.
+The instrumental wave replaces Lucky’s special vocal. The instrumental answers and character tunes are generated at runtime in `tunes.js`. The club plays Nachtzug at 184 BPM.
 
 ## Saturday Night
 

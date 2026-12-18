@@ -67,12 +67,7 @@ const Crew = (() => {
   }
   let detail=false, preview=null, selectedAt=-1;
   let reviewingTour=false;
-  const versions=[
-    {id:'announcer', key:'r', label:'Announcer', left:65, right:140},
-    {id:'original', key:'o', label:'Original', left:140, right:209},
-    {id:'clean', key:'n', label:'Clean', left:209, right:263},
-    {id:'synth', key:'b', label:'Synth', left:263, right:317}
-  ];
+  // One voice set: the Announcer recordings (Bibini and Lucky's Synth Wave keep their original takes).
   function review(fromTour=false) {
     reviewingTour=fromTour;
     Tunes.choose();
@@ -113,9 +108,7 @@ const Crew = (() => {
     for (let i=0;i<friends.length;i++) if (tapped(String(i+1))) select(i);
     if (reviewing) {
       if (jumpTap()) { detail=!detail; AudioFX.ui(); }
-      const version=versions.find(v=>tapped(v.key));
-      if (version) Tunes.choose(version.id);
-      const event=grenadeTap() ? 'special' : shootTap() ? 'attack' : version && preview?.event;
+      const event=grenadeTap() ? 'special' : shootTap() ? 'attack' : null;
       if (event) {
         preview={event, time:State.runTime};
         Tunes.preview(current().id,event);
@@ -131,10 +124,8 @@ const Crew = (() => {
     if(State.mode==='SELECT' && Wardrobe.pointer(x,y,current())) return;
     if (State.mode==='CREW') {
       if (y<32) {
-        const version=versions.find(v=>x>=v.left && x<v.right);
-        if (version) just[version.key]=true;
-        else if (x<versions[0].left) just.escape=true;
-        else just.x=true;
+        if (x<65) just.escape=true;
+        else if (x>=317) just.x=true;
       } else if (y<158) {
         if (detail) {
           if (x<30 || x>W-30) select(State.heroIndex+(x<30?-1:1));
@@ -364,13 +355,7 @@ const Crew = (() => {
     const swatch=hero.color;
     box(0,0,W,30,'#100c20e8');
     text('ESC Back',8,19,9,pale);
-    for (const v of versions) {
-      const active=Tunes.bank()===v.id, x=v.left, width=v.right-x-4;
-      box(x,6,width,18,active?swatch:'#3b274a');
-      box(x+3,9,12,12,active?ink:'#20172d');
-      pixels(v.key.toUpperCase(),x+9,11,swatch);
-      text(v.label,x+18+(width-21)/2,18,9,active?ink:cream,'center',width-21);
-    }
+    text('VOICES',192,19,11,swatch,'center');
     box(317,6,59,18,'#3b274a');
     text(detail?'X  All':'X  Poses',346,18,9,cream,'center');
 
@@ -424,9 +409,8 @@ const Crew = (() => {
     }
     text('←    '+hero.name+'    →',101,214,10,swatch,'center');
     box(248,201,124,19,swatch);
-    const inGame=versions.find(v=>v.id===Tunes.gameBank()).label;
-    text(AudioFX.isMuted() ? 'M  Unmute' : !AudioFX.getLevel() ? 'SFX off' : 'In game',242,214,9,pale,'right');
-    text('ENTER  '+inGame+'  ▶',310,214,10,ink,'center');
+    text(AudioFX.isMuted() ? 'M  Unmute' : !AudioFX.getLevel() ? 'SFX off' : '',242,214,9,pale,'right');
+    text('ENTER  Play  ▶',310,214,10,ink,'center');
     ctx.restore();
   }
 

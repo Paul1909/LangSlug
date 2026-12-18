@@ -1,4 +1,4 @@
-"""Make the seven start-only edits and Lucky's instrumental Synth Wave."""
+"""Make Bibini's two start-only edits and Lucky's instrumental Synth Wave."""
 from math import cos, exp, pi, sin, tanh
 from pathlib import Path
 import struct
@@ -8,10 +8,8 @@ ROOT = Path(__file__).resolve().parents[1] / 'assets' / 'audio' / 'voices'
 RATE = 22050
 # First retained sample, just ahead of the consonant or vowel at near zero.
 # Everything after this point, including the natural release, stays intact.
+# The other friends play the Announcer recordings, so only Bibini's takes are cut.
 STARTS = {
-    'lucky-attack': 1307,
-    'uli-attack': 11237, 'uli-special': 655,
-    'marco-attack': 1432, 'marco-special': 10859,
     'bibi-attack': 900, 'bibi-special': 787,
 }
 
